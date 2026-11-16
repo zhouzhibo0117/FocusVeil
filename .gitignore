@@ -1,0 +1,28 @@
+# Generated builds and portable packages
+/build/
+/dist/
+**/bin/
+**/obj/
+
+# IDE and local configuration
+.vs/
+.vscode/
+.idea/
+/.agents/
+/.aws/
+/.codex/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.env
+.env.*
+!.env.example
+
+# OS and tooling caches
+.DS_Store
+Thumbs.db
+Desktop.ini
+__pycache__/
+*.pyc
+*.log

@@ -1,0 +1,28 @@
+name: Bug report / 缺陷报告
+description: Report an application, dimming or display problem.
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Include the app or window involved, expected behavior and actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FocusVeil version / 软件版本
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 运行环境
+      description: Windows build, display layout, scaling, refresh rate and highlight mode.
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: Screenshots and logs / 截图与日志
+      description: Remove personal data before attaching files.
