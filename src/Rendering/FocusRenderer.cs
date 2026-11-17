@@ -61,6 +61,7 @@ namespace FocusVeil
         private readonly HashSet<IntPtr> movedWindows = new HashSet<IntPtr>();
         private readonly HashSet<IntPtr> taskbars = new HashSet<IntPtr>();
         private readonly HashSet<IntPtr> flyouts = new HashSet<IntPtr>();
+        private readonly HashSet<IntPtr> taskbarHoverSurfaces = new HashSet<IntPtr>();
         private readonly List<Rectangle> hardCutouts = new List<Rectangle>();
         private List<HighlightWindow> scene = new List<HighlightWindow>();
         private readonly NativeMethods.WinEventDelegate callback;
@@ -209,6 +210,7 @@ namespace FocusVeil
         }
         private void ProcessEvent(uint kind, IntPtr window, int objectId, int childId)
         {
+            if (IgnoreTaskbarHoverEvent(kind, window)) return;
             if (kind == NativeMethods.EVENT_SYSTEM_MOVESIZESTART)
             {
                 if (window == NativeMethods.GetForegroundWindow())
@@ -325,9 +327,61 @@ namespace FocusVeil
         private bool IsFlyout(IntPtr window)
         {
             string name = NativeMethods.ClassName(window);
+            if (IsTaskbarTooltip(window, name)) return false;
             if (ShellSurfaces.IsFlyoutClass(name)) return true;
             if (ShellSurfaces.IsDesktopOrTaskbar(name)) return false;
             return ShellSurfaces.IsFlyout(name, applications.ForWindow(window).ExecutablePath);
+        }
+        private static bool IsTaskbarTooltip(IntPtr window)
+        {
+            return IsTaskbarTooltip(window, NativeMethods.ClassName(window));
+        }
+        private bool IgnoreTaskbarHoverEvent(uint kind, IntPtr window)
+        {
+            if (kind == NativeMethods.EVENT_OBJECT_SHOW)
+            {
+                if (IsTaskbarTooltip(window)) { taskbarHoverSurfaces.Add(window); return true; }
+                taskbarHoverSurfaces.Remove(window);
+                return false;
+            }
+            if (kind == NativeMethods.EVENT_OBJECT_HIDE)
+            {
+                if (taskbarHoverSurfaces.Contains(window) || IsTaskbarTooltip(window))
+                { taskbarHoverSurfaces.Add(window); return true; }
+                return false;
+            }
+            if (kind == NativeMethods.EVENT_OBJECT_DESTROY)
+            {
+                if (taskbarHoverSurfaces.Remove(window)) return true;
+                return IsTaskbarTooltip(window);
+            }
+            return false;
+        }
+        private static bool IsTaskbarTooltip(IntPtr window, string className)
+        {
+            if (className != "tooltips_class32" && className != "Xaml_WindowedPopupClass" &&
+                className != "Windows.UI.Core.CoreWindow" && className != "NativeHWNDHost" &&
+                className != "TopLevelWindowForOverflowXamlIsland") return false;
+            NativeMethods.RECT bounds;
+            if (!NativeMethods.GetWindowRect(window, out bounds)) return false;
+            long style = NativeMethods.ExtendedStyle(window);
+            bool noActivate = (style & NativeMethods.WS_EX_NOACTIVATE) != 0;
+            IntPtr owner = window;
+            for (int depth = 0; depth < 8 && owner != IntPtr.Zero; depth++)
+            {
+                owner = NativeMethods.GetWindow(owner, 4); // GW_OWNER
+                if (owner == IntPtr.Zero) break;
+                if (IsTaskbarTooltipOwner(className, owner, bounds, noActivate)) return true;
+            }
+            owner = NativeMethods.GetAncestor(window, 2); // GA_ROOT
+            return owner != IntPtr.Zero && IsTaskbarTooltipOwner(className, owner, bounds, noActivate);
+        }
+        private static bool IsTaskbarTooltipOwner(string className, IntPtr owner, NativeMethods.RECT bounds, bool noActivate)
+        {
+            int width = bounds.Right - bounds.Left, height = bounds.Bottom - bounds.Top;
+            if (ShellSurfaces.IsTaskbarHoverSurface(className, NativeMethods.ClassName(owner), width, height, noActivate)) return true;
+            IntPtr root = NativeMethods.GetAncestor(owner, 2); // GA_ROOT
+            return root != IntPtr.Zero && ShellSurfaces.IsTaskbarHoverSurface(className, NativeMethods.ClassName(root), width, height, noActivate);
         }
         private void UpdateFlyouts()
         {
@@ -429,6 +483,7 @@ namespace FocusVeil
             {
                 if (overlayHandles.Contains(window) || window == dispatcher.Handle) return true;
                 string name = NativeMethods.ClassName(window);
+                if (IsTaskbarTooltip(window, name)) return true;
                 if (NativeMethods.IsWindowVisible(window) && IsFlyout(window))
                 {
                     Rectangle flyoutBounds;

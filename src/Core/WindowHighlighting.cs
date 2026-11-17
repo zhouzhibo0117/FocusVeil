@@ -15,13 +15,24 @@ namespace FocusVeil
             if (other == null) return false;
             bool hasAppId = !string.IsNullOrEmpty(AppUserModelId);
             bool otherHasAppId = !string.IsNullOrEmpty(other.AppUserModelId);
-            if (hasAppId && otherHasAppId)
-                return string.Equals(AppUserModelId, other.AppUserModelId, StringComparison.OrdinalIgnoreCase);
+            if (hasAppId || otherHasAppId)
+                return hasAppId && otherHasAppId &&
+                    string.Equals(AppUserModelId, other.AppUserModelId, StringComparison.OrdinalIgnoreCase);
             // Shared hosts can contain unrelated applications. Be conservative if the app ID is unavailable.
             if (IsSharedHost(ExecutablePath) || IsSharedHost(other.ExecutablePath)) return false;
             if (ProcessId != 0 && ProcessId == other.ProcessId) return true;
             if (string.IsNullOrEmpty(ExecutablePath) || string.IsNullOrEmpty(other.ExecutablePath)) return false;
             return string.Equals(ExecutablePath, other.ExecutablePath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal ApplicationIdentity ForWindow(string windowAppUserModelId)
+        {
+            return new ApplicationIdentity
+            {
+                ProcessId = ProcessId,
+                ExecutablePath = ExecutablePath,
+                AppUserModelId = string.IsNullOrEmpty(windowAppUserModelId) ? AppUserModelId : windowAppUserModelId
+            };
         }
 
         private static bool IsSharedHost(string path)

@@ -85,6 +85,23 @@ namespace FocusVeil.Tests
                 True(active.Matches(second));
                 True(WindowHighlighting.ShouldHighlight(true, false, false, active, second));
             });
+            Run("Chrome web apps keep their window app identity separate from browser windows", delegate
+            {
+                string chrome = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
+                ApplicationIdentity browser = App(11, chrome);
+                ApplicationIdentity process = App(11, chrome);
+                ApplicationIdentity webApp = process.ForWindow("Chrome.App.0123456789ABCDEF");
+                ApplicationIdentity secondWebApp = App(22, chrome).ForWindow("Chrome.App.FEDCBA9876543210");
+                ApplicationIdentity sameWebApp = App(33, chrome).ForWindow("chrome.app.0123456789abcdef");
+                False(browser.Matches(webApp));
+                False(webApp.Matches(secondWebApp));
+                True(webApp.Matches(sameWebApp));
+                False(WindowHighlighting.ShouldHighlight(true, false, false, browser, webApp));
+                ApplicationRule rule = new ApplicationRule { ExecutablePath = chrome, AppUserModelId = webApp.AppUserModelId };
+                True(rule.Matches(webApp)); False(rule.Matches(browser));
+                True(string.IsNullOrEmpty(process.AppUserModelId));
+                Equal(webApp.AppUserModelId, "Chrome.App.0123456789ABCDEF");
+            });
             Run("Single-window mode dims independent windows even in the same process", delegate
             {
                 ApplicationIdentity active = App(11, @"C:\Apps\Editor.exe");

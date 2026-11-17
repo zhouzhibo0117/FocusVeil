@@ -69,6 +69,18 @@ namespace FocusVeil.Tests
                 { True(ShellSurfaces.IsFlyout(name, null)); False(WindowHighlighting.IsApplicationWindow(name, false, false)); }
                 False(ShellSurfaces.IsFlyout("Shell_TrayWnd", @"C:\Windows\explorer.exe"));
             });
+            Run("Taskbar hover surfaces do not trigger a shell flyout redraw", delegate
+            {
+                True(ShellSurfaces.IsTaskbarHoverSurface("tooltips_class32", "Shell_TrayWnd", 180, 48, true));
+                True(ShellSurfaces.IsTaskbarHoverSurface("tooltips_class32", "NotifyIconOverflowWindow", 180, 48, true));
+                False(ShellSurfaces.IsTaskbarHoverSurface("tooltips_class32", "CabinetWClass", 180, 48, true));
+                True(ShellSurfaces.IsTaskbarHoverSurface("Xaml_WindowedPopupClass", "Shell_TrayWnd", 220, 64, true));
+                True(ShellSurfaces.IsTaskbarHoverSurface("Windows.UI.Core.CoreWindow", "Shell_TrayWnd", 220, 64, true));
+                True(ShellSurfaces.IsTaskbarHoverSurface("TopLevelWindowForOverflowXamlIsland", "Shell_TrayWnd", 400, 180, true));
+                False(ShellSurfaces.IsTaskbarHoverSurface("Xaml_WindowedPopupClass", "Shell_TrayWnd", 220, 64, false));
+                False(ShellSurfaces.IsTaskbarHoverSurface("Xaml_WindowedPopupClass", "Shell_TrayWnd", 600, 400, true));
+                False(ShellSurfaces.IsTaskbarHoverSurface("TopLevelWindowForOverflowXamlIsland", "Shell_TrayWnd", 400, 300, true));
+            });
             Run("XAML app popups and File Explorer windows do not pause focus as shell flyouts", delegate
             {
                 True(ShellSurfaces.IsFlyout("Xaml_WindowedPopupClass", @"C:\Windows\explorer.exe"));

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 — 2026-11-17
+
+- Prevent tray hover tooltips from triggering a full-screen dimming transition.
+- Read per-window application IDs to keep Chrome web apps separate from browser windows.
+
 ## 1.4.0 — 2026-11-17
 
 - Add per-app highlight rules, selectable from running apps or executable files.

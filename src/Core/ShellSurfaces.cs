@@ -15,6 +15,16 @@ namespace FocusVeil
                 className == "ControlCenterWindow" || className == "TaskListThumbnailWnd" ||
                 className == "TaskListOverlayWnd" || className == "MultitaskingViewFrame" || className == "TaskSwitcherWnd";
         }
+        public static bool IsTaskbarHoverSurface(string className, string ownerClassName, int width, int height, bool noActivate)
+        {
+            bool taskbarOwned = ownerClassName == "Shell_TrayWnd" || ownerClassName == "Shell_SecondaryTrayWnd" ||
+                ownerClassName == "NotifyIconOverflowWindow" || ownerClassName == "TopLevelWindowForOverflowXamlIsland";
+            if (!taskbarOwned || width <= 0 || height <= 0) return false;
+            if (className == "tooltips_class32") return true;
+            bool smallPopup = className == "Xaml_WindowedPopupClass" || className == "Windows.UI.Core.CoreWindow" ||
+                className == "NativeHWNDHost" || className == "TopLevelWindowForOverflowXamlIsland";
+            return smallPopup && noActivate && width <= 480 && height <= 200;
+        }
         public static bool IsShellProcess(string executable)
         {
             string name = FileName(executable);

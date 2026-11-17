@@ -45,6 +45,7 @@ namespace FocusVeil.Tests
                 model.SetSaveState("SaveSaved"); Equal(model.SaveStatus, "Saved");
             });
             Run("Native overlay leaves the foreground hole clear, dims outside it, and updates the hole", CheckNativeOverlay);
+            Run("Window application IDs keep shared-process web apps separate without changing the browser identity", CheckWindowApplicationIds);
             Run("Native feather overlays are click-through and reuse cached surfaces while moving", CheckNativeFeather);
             Run("Native feather components reuse separate surfaces when one of two windows moves", delegate
             {
@@ -165,6 +166,69 @@ namespace FocusVeil.Tests
         [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr value);
         [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool PtInRegion(IntPtr region, int x, int y);
         [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetWindowRgn(IntPtr window, IntPtr region);
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct WindowPropertyKey { internal Guid Format; internal uint Id; }
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct WindowPropertyValue
+        {
+            internal ushort Type, Reserved1, Reserved2, Reserved3;
+            internal IntPtr Pointer, Padding;
+        }
+        [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+        [System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IWindowPropertyStore
+        {
+            [System.Runtime.InteropServices.PreserveSig] int GetCount(out uint count);
+            [System.Runtime.InteropServices.PreserveSig] int GetAt(uint index, out WindowPropertyKey key);
+            [System.Runtime.InteropServices.PreserveSig] int GetValue(ref WindowPropertyKey key, out WindowPropertyValue value);
+            [System.Runtime.InteropServices.PreserveSig] int SetValue(ref WindowPropertyKey key, ref WindowPropertyValue value);
+            [System.Runtime.InteropServices.PreserveSig] int Commit();
+        }
+        [System.Runtime.InteropServices.DllImport("shell32.dll")]
+        private static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, out IWindowPropertyStore store);
+
+        private static void SetWindowApplicationId(IntPtr window, string appId)
+        {
+            IWindowPropertyStore store;
+            Guid iid = typeof(IWindowPropertyStore).GUID;
+            Equal(SHGetPropertyStoreForWindow(window, ref iid, out store), 0);
+            IntPtr text = System.Runtime.InteropServices.Marshal.StringToCoTaskMemUni(appId);
+            try
+            {
+                WindowPropertyKey key = new WindowPropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };
+                WindowPropertyValue value = new WindowPropertyValue { Type = 31, Pointer = text };
+                Equal(store.SetValue(ref key, ref value), 0);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FreeCoTaskMem(text);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(store);
+            }
+        }
+
+        private static void CheckWindowApplicationIds()
+        {
+            using (System.Windows.Forms.Form browser = new System.Windows.Forms.Form())
+            using (System.Windows.Forms.Form first = new System.Windows.Forms.Form())
+            using (System.Windows.Forms.Form second = new System.Windows.Forms.Form())
+            using (System.Windows.Forms.Form sibling = new System.Windows.Forms.Form())
+            {
+                SetWindowApplicationId(first.Handle, "FocusVeil.Tests.WebApp.First");
+                SetWindowApplicationId(second.Handle, "FocusVeil.Tests.WebApp.Second");
+                SetWindowApplicationId(sibling.Handle, "FocusVeil.Tests.WebApp.First");
+                ApplicationIdentityReader reader = new ApplicationIdentityReader();
+                ApplicationIdentity browserIdentity = reader.ForWindow(browser.Handle);
+                ApplicationIdentity firstIdentity = reader.ForWindow(first.Handle);
+                ApplicationIdentity secondIdentity = reader.ForWindow(second.Handle);
+                Equal(firstIdentity.AppUserModelId, "FocusVeil.Tests.WebApp.First");
+                Equal(secondIdentity.AppUserModelId, "FocusVeil.Tests.WebApp.Second");
+                Equal(browserIdentity.ProcessId, firstIdentity.ProcessId);
+                False(firstIdentity.Matches(browserIdentity)); False(firstIdentity.Matches(secondIdentity));
+                True(firstIdentity.Matches(reader.ForWindow(sibling.Handle)));
+                Equal(reader.ForWindow(browser.Handle).AppUserModelId, browserIdentity.AppUserModelId);
+            }
+        }
 
         private static void CheckNativeOverlay()
         {
