@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — 2026-11-17
+
+- Add per-app highlight rules, selectable from running apps or executable files.
+- Add adjustable outward edge feathering with cached alpha surfaces for window motion.
+- Preserve existing preferences when migrating settings to schema 2.
+- Add localized feature illustrations to both READMEs.
+
 ## 1.3.1 — 2026-11-16
 
 - Align typography with installed Windows interface fonts and tune navigation, section, and page title hierarchy.

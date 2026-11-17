@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1100" viewBox="0 0 1440 1100" role="img" aria-labelledby="title description" xml:lang="en">
+<title id="title">FocusVeil — Focus on the active window.</title><desc id="description">Feature illustration of FocusVeil for Windows: an active window stays clear while background windows dim, with per-app rules, two highlight scopes, soft edges, multiple displays and themes.</desc>
+<defs>
+      <linearGradient id="background" x2="1" y2="1"><stop stop-color="#0b182c"/><stop offset="1" stop-color="#080e19"/></linearGradient>
+      <radialGradient id="halo" cx=".5" cy=".2" r=".8"><stop stop-color="#1769a8" stop-opacity=".25"/><stop offset="1" stop-color="#1769a8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#42b8ff"/><stop offset="1" stop-color="#1679dc"/></linearGradient>
+      <linearGradient id="desktop" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#193449"/><stop offset=".55" stop-color="#2a5770"/><stop offset="1" stop-color="#285d88"/></linearGradient>
+      <linearGradient id="fade" x2="1"><stop stop-color="#d8efff"/><stop offset=".1" stop-color="#d8efff"/><stop offset=".35" stop-color="#7c9bb6"/><stop offset=".68" stop-color="#263f56"/><stop offset="1" stop-color="#192b3d"/></linearGradient>
+      <linearGradient id="card" x2="0" y2="1"><stop stop-color="#13253b"/><stop offset="1" stop-color="#101e30"/></linearGradient>
+      <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#7cbbef" stroke-opacity=".035"/></pattern>
+      <clipPath id="desktopClip"><rect x="56" y="222" width="1328" height="390" rx="20"/></clipPath>
+      <filter id="blur" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="8"/></filter>
+      <mask id="focus" maskUnits="userSpaceOnUse" x="56" y="222" width="1328" height="390"><rect x="56" y="222" width="1328" height="390" fill="white"/><rect x="375" y="248" width="610" height="331" rx="14" fill="black" filter="url(#blur)"/><rect x="383" y="256" width="594" height="315" rx="10" fill="black"/></mask>
+    </defs>
+<g font-family="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC, Arial, sans-serif">
+<rect x="0" y="0" width="1440" height="1100" rx="24" fill="url(#background)"/>
+<rect x="0" y="0" width="1440" height="1100" rx="24" fill="url(#halo)"/>
+<rect x="0" y="0" width="1440" height="1100" rx="24" fill="url(#grid)"/>
+<rect x="1" y="1" width="1438" height="1098" rx="24" fill="none" stroke="#23354c"/>
+<rect x="56" y="42" width="44" height="44" rx="12" fill="url(#blue)"/>
+<path d="M78 50a14 14 0 1 0 14 20 11 11 0 0 1-14-20Z" fill="#f5fbff"/>
+<text x="115" y="74" font-size="28" fill="#eaf3ff" font-weight="600">FocusVeil</text>
+<rect x="1207" y="48" width="177" height="30" rx="15" fill="#142b42" stroke="#2a4a65"/>
+<text x="1295.5" y="68" font-size="13" fill="#9bc9ed" font-weight="600" text-anchor="middle" letter-spacing="1">WINDOWS 10 / 11</text>
+<text x="56" y="151" font-size="42" fill="#eaf3ff" font-weight="600">Focus on the active window.</text>
+<text x="58" y="189" font-size="20" fill="#9cafc7" font-weight="400">Dim the background. Keep the windows you need clear.</text>
+<g clip-path="url(#desktopClip)">
+<rect x="56" y="222" width="1328" height="390" rx="0" fill="url(#desktop)"/>
+<path d="M56 560C300 270 540 700 860 400S1260 320 1384 460V612H56Z" fill="#467a87" opacity=".32"/>
+<path d="M56 610C330 380 600 710 900 510S1240 460 1384 510V612H56Z" fill="#204151"/>
+<rect x="89" y="258" width="391" height="284" rx="10" fill="#d9e6ef" stroke="#b9d2e7"/>
+<rect x="89" y="258" width="391" height="37" rx="10" fill="#edf4f9"/>
+<text x="112" y="283" font-size="14" fill="#30495c" font-weight="600">Notes</text>
+<text x="115" y="329" font-size="19" fill="#31495f" font-weight="600">Project notes</text>
+<rect x="115" y="350" width="221" height="5" rx="2.5" fill="#8ca4b8"/>
+<rect x="115" y="368" width="288" height="5" rx="2.5" fill="#8ca4b8"/>
+<rect x="115" y="386" width="259" height="5" rx="2.5" fill="#8ca4b8"/>
+<rect x="115" y="404" width="177" height="5" rx="2.5" fill="#8ca4b8"/>
+<rect x="115" y="422" width="260" height="5" rx="2.5" fill="#8ca4b8"/>
+<text x="115" y="481" font-size="17" fill="#3c5269" font-weight="400">Design review</text>
+<rect x="115" y="499" width="187" height="5" rx="2.5" fill="#92a9bc"/>
+<rect x="115" y="515" width="239" height="5" rx="2.5" fill="#92a9bc"/>
+<rect x="1007" y="273" width="341" height="276" rx="10" fill="#d6e5ed" stroke="#bad5e7"/>
+<rect x="1007" y="273" width="341" height="37" rx="10" fill="#ecf4fa"/>
+<text x="1030" y="298" font-size="14" fill="#30495c" font-weight="600">Browser</text>
+<rect x="1031" y="332" width="293" height="92" rx="8" fill="#a2c1d0"/>
+<rect x="1031" y="445" width="247" height="5" rx="2.5" fill="#8aa2b7"/>
+<rect x="1031" y="462" width="278" height="5" rx="2.5" fill="#8aa2b7"/>
+<rect x="1031" y="479" width="204" height="5" rx="2.5" fill="#8aa2b7"/>
+<rect x="1031" y="496" width="261" height="5" rx="2.5" fill="#8aa2b7"/>
+<rect x="383" y="256" width="594" height="315" rx="10" fill="#f6f9fc" stroke="#b9cfdf"/>
+<rect x="383" y="256" width="594" height="38" rx="10" fill="#e9f0f6"/>
+<rect x="383" y="283" width="594" height="12" rx="0" fill="#e9f0f6"/>
+<rect x="401" y="269" width="16" height="13" rx="3" fill="#218ce4"/>
+<text x="428" y="281" font-size="14" fill="#445c70" font-weight="600">Editor</text>
+<path d="M883 275H891" stroke="#55738d" stroke-width="1.5"/>
+<rect x="912" y="270" width="8" height="8" rx="0" fill="none" stroke="#55738d"/>
+<path d="M944 270l8 8m0-8-8 8" stroke="#55738d" stroke-width="1.3"/>
+<rect x="383" y="294" width="135" height="277" rx="0" fill="#eaf0f6"/>
+<text x="401" y="325" font-size="13" fill="#637d91" font-weight="600">Workspace</text>
+<rect x="393" y="340" width="115" height="29" rx="5" fill="#d8e9f8"/>
+<text x="404" y="360" font-size="13" fill="#2475b9" font-weight="400">focus.md</text>
+<rect x="402" y="386" width="69" height="5" rx="2.5" fill="#b7c8d7"/>
+<rect x="402" y="407" width="83" height="5" rx="2.5" fill="#b7c8d7"/>
+<rect x="402" y="428" width="53" height="5" rx="2.5" fill="#b7c8d7"/>
+<rect x="402" y="449" width="72" height="5" rx="2.5" fill="#b7c8d7"/>
+<text x="542" y="326" font-size="13" fill="#70859a" font-weight="400">focus.md</text>
+<text x="542" y="371" font-size="24" fill="#1d344a" font-weight="600">Workspace notes</text>
+<text x="542" y="407" font-size="23" fill="#287dbd" font-weight="600">Release checklist</text>
+<text x="542" y="447" font-size="15" fill="#627e96" font-weight="400">Build · Test · Package</text>
+<rect x="542" y="472" width="354" height="5" rx="2.5" fill="#d1dce6"/>
+<rect x="542" y="488" width="310" height="5" rx="2.5" fill="#d1dce6"/>
+<rect x="542" y="504" width="333" height="5" rx="2.5" fill="#d1dce6"/>
+<rect x="542" y="536" width="76" height="4" rx="2" fill="#51b395"/>
+<rect x="56" y="222" width="1328" height="390" rx="0" fill="#030912" opacity="0.64" mask="url(#focus)"/>
+</g>
+<rect x="56" y="222" width="1328" height="390" rx="20" fill="none" stroke="#36536e"/>
+<rect x="607" y="547" width="166" height="29" rx="14.5" fill="#153e5f" stroke="#458cbb"/>
+<circle cx="624" cy="561" r="3" fill="#59c8ff"/>
+<text x="636" y="567" font-size="12" fill="#cbebff" font-weight="600">ACTIVE WINDOW</text>
+<text x="89" y="586" font-size="12" fill="#9bb6ce" font-weight="600" letter-spacing="1">BACKGROUND DIMMED</text>
+<text x="1349" y="586" font-size="15" fill="#b7d8f2" font-weight="600" text-anchor="end">55%</text>
+<rect x="56" y="632" width="1328" height="72" rx="14" fill="#102033" stroke="#223b54"/>
+<text x="82" y="674" font-size="17" fill="#b6c9df" font-weight="400">Dim intensity</text>
+<rect x="262" y="662" width="326" height="5" rx="2.5" fill="#274663"/>
+<rect x="262" y="662" width="179" height="5" rx="2.5" fill="#3daaff"/>
+<circle cx="441" cy="664.5" r="7" fill="#e5f5ff"/>
+<text x="618" y="674" font-size="18" fill="#e3f2ff" font-weight="600">55%</text>
+<path d="M713 652L713 684" stroke="#2b425a" stroke-width="1" fill="none"/>
+<text x="747" y="674" font-size="17" fill="#b6c9df" font-weight="400">Soft edges</text>
+<rect x="906" y="662" width="285" height="5" rx="2.5" fill="#274663"/>
+<rect x="906" y="662" width="142" height="5" rx="2.5" fill="#3daaff"/>
+<circle cx="1048" cy="664.5" r="7" fill="#e5f5ff"/>
+<text x="1347" y="674" font-size="18" fill="#e3f2ff" font-weight="600" text-anchor="end">12 px</text>
+<rect x="56" y="730" width="430" height="244" rx="16" fill="url(#card)" stroke="#29435c"/>
+<text x="78" y="762" font-size="12" fill="#57baff" font-weight="600" letter-spacing="2">01</text>
+<text x="78" y="797" font-size="23" fill="#eaf3ff" font-weight="600">Choose your focus</text>
+<text x="78" y="823" font-size="16" fill="#9fb5cb" font-weight="400">One window or every window</text>
+<text x="78" y="846" font-size="16" fill="#9fb5cb" font-weight="400">of the active app.</text>
+<rect x="505" y="730" width="430" height="244" rx="16" fill="url(#card)" stroke="#29435c"/>
+<text x="527" y="762" font-size="12" fill="#57baff" font-weight="600" letter-spacing="2">02</text>
+<text x="527" y="797" font-size="23" fill="#eaf3ff" font-weight="600">Rules for each app</text>
+<text x="527" y="830" font-size="16" fill="#9fb5cb" font-weight="400">Override the global behavior, app by app.</text>
+<rect x="954" y="730" width="430" height="244" rx="16" fill="url(#card)" stroke="#29435c"/>
+<text x="976" y="762" font-size="12" fill="#57baff" font-weight="600" letter-spacing="2">03</text>
+<text x="976" y="797" font-size="23" fill="#eaf3ff" font-weight="600">Softer boundaries</text>
+<text x="976" y="823" font-size="16" fill="#9fb5cb" font-weight="400">A gradual fade outside the window.</text>
+<text x="976" y="846" font-size="16" fill="#9fb5cb" font-weight="400">Clear content inside.</text>
+<rect x="86" y="868" width="69" height="56" rx="5" fill="#253447" stroke="#3c4e64"/>
+<path d="M93 881H148" stroke="#41566c" stroke-width="1"/>
+<rect x="95" y="890" width="45" height="3" rx="1.5" fill="#42566a"/>
+<rect x="95" y="899" width="34" height="3" rx="1.5" fill="#3b4b5f"/>
+<rect x="136" y="882" width="69" height="56" rx="5" fill="#e8f3ff" stroke="#87c8ff"/>
+<path d="M143 895H198" stroke="#c4d7e8" stroke-width="1"/>
+<rect x="145" y="904" width="45" height="3" rx="1.5" fill="#8eacc4"/>
+<rect x="145" y="913" width="34" height="3" rx="1.5" fill="#bdcddd"/>
+<rect x="284" y="868" width="69" height="56" rx="5" fill="#e8f3ff" stroke="#87c8ff"/>
+<path d="M291 881H346" stroke="#c4d7e8" stroke-width="1"/>
+<rect x="293" y="890" width="45" height="3" rx="1.5" fill="#8eacc4"/>
+<rect x="293" y="899" width="34" height="3" rx="1.5" fill="#bdcddd"/>
+<rect x="334" y="882" width="69" height="56" rx="5" fill="#e8f3ff" stroke="#87c8ff"/>
+<path d="M341 895H396" stroke="#c4d7e8" stroke-width="1"/>
+<rect x="343" y="904" width="45" height="3" rx="1.5" fill="#8eacc4"/>
+<rect x="343" y="913" width="34" height="3" rx="1.5" fill="#bdcddd"/>
+<text x="144" y="956" font-size="13" fill="#b8cde1" font-weight="400" text-anchor="middle">Active window</text>
+<text x="343" y="956" font-size="13" fill="#b8cde1" font-weight="400" text-anchor="middle">All app windows</text>
+<rect x="527" y="848" width="386" height="31" rx="6" fill="#0c192a"/>
+<rect x="537" y="857" width="12" height="12" rx="3" fill="#40aaff"/>
+<text x="560" y="868" font-size="13" fill="#c6d6e8" font-weight="400">Editor</text>
+<text x="900" y="868" font-size="13" fill="#83bfe9" font-weight="400" text-anchor="end">Active window only</text>
+<rect x="527" y="886" width="386" height="31" rx="6" fill="#0c192a"/>
+<rect x="537" y="895" width="12" height="12" rx="3" fill="#5ac9a8"/>
+<text x="560" y="906" font-size="13" fill="#c6d6e8" font-weight="400">Notes</text>
+<text x="900" y="906" font-size="13" fill="#83bfe9" font-weight="400" text-anchor="end">Always clear</text>
+<rect x="527" y="924" width="386" height="31" rx="6" fill="#0c192a"/>
+<rect x="537" y="933" width="12" height="12" rx="3" fill="#73a9dc"/>
+<text x="560" y="944" font-size="13" fill="#c6d6e8" font-weight="400">Player</text>
+<text x="900" y="944" font-size="13" fill="#83bfe9" font-weight="400" text-anchor="end">Pause when active</text>
+<text x="976" y="880" font-size="13" fill="#9fb5cb" font-weight="400">Hard edge</text>
+<rect x="1090" y="861" width="270" height="30" rx="5" fill="#192b3d"/>
+<rect x="1090" y="861" width="70" height="30" rx="5" fill="#d8efff"/>
+<rect x="1152" y="861" width="8" height="30" rx="0" fill="#d8efff"/>
+<text x="976" y="931" font-size="13" fill="#9fb5cb" font-weight="400">Soft edge</text>
+<rect x="1090" y="912" width="270" height="30" rx="5" fill="url(#fade)"/>
+<path d="M56 1005H1384" stroke="#25394f" stroke-width="1"/>
+<circle cx="61" cy="1040" r="3" fill="#54b4ee"/>
+<text x="76" y="1046" font-size="16" fill="#b2c7dd" font-weight="400">Multiple displays</text>
+<circle cx="349" cy="1040" r="3" fill="#54b4ee"/>
+<text x="364" y="1046" font-size="16" fill="#b2c7dd" font-weight="400">Fullscreen pause</text>
+<circle cx="647" cy="1040" r="3" fill="#54b4ee"/>
+<text x="662" y="1046" font-size="16" fill="#b2c7dd" font-weight="400">Light / dark themes</text>
+<circle cx="1011" cy="1040" r="3" fill="#54b4ee"/>
+<text x="1026" y="1046" font-size="16" fill="#b2c7dd" font-weight="400">English / 简体中文</text>
+<text x="1384" y="1080" font-size="12" fill="#6f8ca5" font-weight="400" text-anchor="end">Feature illustration · FocusVeil 1.4</text>
+</g></svg>

@@ -27,6 +27,8 @@ namespace FocusVeil.Tests
             SettingsTests();
             AppearanceTests();
             ReliabilityTests();
+            ApplicationRuleTests();
+            FeatherTests();
 #if DESKTOP_TESTS
             DesktopTests();
 #endif
@@ -60,7 +62,7 @@ namespace FocusVeil.Tests
                 XmlNamespaceManager names = new XmlNamespaceManager(document.NameTable);
                 names.AddNamespace("w", "http://schemas.microsoft.com/winfx/2006/xaml/presentation");
                 names.AddNamespace("x", "http://schemas.microsoft.com/winfx/2006/xaml");
-                foreach (string name in new[] { "FocusPage", "SettingsPage", "ShortcutsPage", "FocusTab", "SettingsTab", "ShortcutsTab", "CloseButton", "MinimizeButton", "MaximizeButton", "QuitButton", "ContentScroll" })
+                foreach (string name in new[] { "FocusPage", "SettingsPage", "ShortcutsPage", "RulesPage", "FocusTab", "SettingsTab", "ShortcutsTab", "RulesTab", "CloseButton", "MinimizeButton", "MaximizeButton", "QuitButton", "ContentScroll", "AppRulesList", "RunningAppsChoice", "EdgeSoftnessSlider" })
                     True(document.SelectSingleNode("//*[@x:Name='" + name + "']", names) != null);
                 foreach (Match match in Regex.Matches(document.OuterXml, @"Text\[(\w+)\]"))
                 {

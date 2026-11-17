@@ -15,27 +15,25 @@ namespace FocusVeil
     {
         public MonitorArea Monitor;
         public readonly List<Rectangle> Cutouts = new List<Rectangle>();
+        public readonly List<Rectangle> FeatherCutouts = new List<Rectangle>();
+        public readonly List<Rectangle> HardCutouts = new List<Rectangle>();
         public bool Visible;
     }
 
     public static class FocusRules
     {
         public static List<MonitorPlan> PlanWindows(IList<MonitorArea> monitors, Rectangle active,
-            IList<HighlightWindow> windows, AppSettings settings, bool eligible, WindowOutline outline = null)
+            IList<HighlightWindow> windows, AppSettings settings, bool eligible, WindowOutline outline = null,
+            IList<Rectangle> hardCutouts = null)
         {
             if (!eligible || !settings.Enabled)
-                return PlanAreas(monitors, active, new List<Rectangle>(), null, settings, false);
+                return PlanAreas(monitors, active, new List<Rectangle>(), null, null, settings, false);
             List<Rectangle> additional = new List<Rectangle>();
-            if (windows != null)
-            {
-                if (settings.HighlightAllAppWindows) additional = WindowHighlighting.VisibleAreas(windows);
-                else
-                    foreach (HighlightWindow window in windows)
-                        if (window.Highlight) additional.AddRange(window.Areas());
-            }
+            if (windows != null) additional = WindowHighlighting.VisibleAreas(windows);
             // GetForegroundWindow is authoritative. Shell composition hosts and incomplete
             // EnumWindows snapshots must never remove its clear region.
-            return PlanAreas(monitors, active, outline == null ? new List<Rectangle> { active } : outline.Areas(active), additional, settings, eligible);
+            List<Rectangle> foregroundAreas = outline == null ? new List<Rectangle> { active } : outline.Areas(active);
+            return PlanAreas(monitors, active, foregroundAreas, additional, hardCutouts, settings, eligible);
         }
 
         public static bool CoversMonitor(Rectangle window, Rectangle monitor)
@@ -60,10 +58,11 @@ namespace FocusVeil
 
         public static List<MonitorPlan> Plan(IList<MonitorArea> monitors, Rectangle active,
             IList<Rectangle> cutouts, AppSettings settings, bool eligible)
-        { return PlanAreas(monitors, active, new List<Rectangle> { active }, cutouts, settings, eligible); }
+        { return PlanAreas(monitors, active, new List<Rectangle> { active }, cutouts, null, settings, eligible); }
 
         private static List<MonitorPlan> PlanAreas(IList<MonitorArea> monitors, Rectangle active,
-            IList<Rectangle> foregroundAreas, IList<Rectangle> cutouts, AppSettings settings, bool eligible)
+            IList<Rectangle> foregroundAreas, IList<Rectangle> cutouts, IList<Rectangle> hardCutouts,
+            AppSettings settings, bool eligible)
         {
             List<MonitorPlan> plans = new List<MonitorPlan>();
             int activeMonitor = FindActiveMonitor(monitors, active);
@@ -76,9 +75,14 @@ namespace FocusVeil
                     Visible = !paused && (settings.DimAllMonitors || index == activeMonitor) };
                 if (plan.Visible)
                 {
-                    foreach (Rectangle area in foregroundAreas) AddCutout(plan, area);
+                    foreach (Rectangle area in foregroundAreas)
+                    { AddCutout(plan, area); AddFeatherCutout(plan, area); }
                     if (cutouts != null)
-                        foreach (Rectangle cutout in cutouts) AddCutout(plan, cutout);
+                        foreach (Rectangle cutout in cutouts)
+                        { AddCutout(plan, cutout); AddFeatherCutout(plan, cutout); }
+                    if (hardCutouts != null)
+                        foreach (Rectangle cutout in hardCutouts)
+                        { AddCutout(plan, cutout); AddLocal(plan, cutout, plan.HardCutouts); }
                 }
                 plans.Add(plan);
             }
@@ -87,10 +91,24 @@ namespace FocusVeil
 
         private static void AddCutout(MonitorPlan plan, Rectangle window)
         {
+            AddLocal(plan, window, plan.Cutouts);
+        }
+
+        private static void AddFeatherCutout(MonitorPlan plan, Rectangle window)
+        {
+            if (window.Width <= 0 || window.Height <= 0) return;
+            // Retain off-monitor geometry: the feather can cross a screen seam
+            // even where the window's solid silhouette does not.
+            window.Offset(-plan.Monitor.Bounds.Left, -plan.Monitor.Bounds.Top);
+            if (!plan.FeatherCutouts.Contains(window)) plan.FeatherCutouts.Add(window);
+        }
+
+        private static void AddLocal(MonitorPlan plan, Rectangle window, List<Rectangle> destination)
+        {
             Rectangle clipped = Rectangle.Intersect(plan.Monitor.Bounds, window);
             if (clipped.Width <= 0 || clipped.Height <= 0) return;
             clipped.Offset(-plan.Monitor.Bounds.Left, -plan.Monitor.Bounds.Top);
-            if (!plan.Cutouts.Contains(clipped)) plan.Cutouts.Add(clipped);
+            if (!destination.Contains(clipped)) destination.Add(clipped);
         }
     }
 }

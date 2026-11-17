@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Media;
 
@@ -16,6 +17,9 @@ namespace FocusVeil
         private bool systemDark;
         private bool rendererAvailable = true;
         private string saveState = "SaveSaved";
+        private ApplicationChoice selectedApplication;
+        public ObservableCollection<ApplicationRuleItem> ApplicationRules { get; private set; }
+        public ObservableCollection<ApplicationChoice> AvailableApplications { get; private set; }
         public UiText Text { get; private set; }
         internal event EventHandler NoticeChanged;
         internal event EventHandler LanguageChanged;
@@ -27,6 +31,9 @@ namespace FocusVeil
             this.settings = settings; this.changed = changed;
             settings.Language = TextCatalog.NormalizeLanguage(settings.Language);
             Text = new UiText(settings.Language);
+            ApplicationRules = new ObservableCollection<ApplicationRuleItem>();
+            AvailableApplications = new ObservableCollection<ApplicationChoice>();
+            foreach (ApplicationRule rule in settings.ApplicationRules) ApplicationRules.Add(new ApplicationRuleItem(rule, Text, changed));
             statusKey = settings.Enabled ? "StatusWaiting" : "StatusPaused";
         }
         private void Notify(string property)
@@ -39,7 +46,8 @@ namespace FocusVeil
                 string normalized = TextCatalog.NormalizeLanguage(value);
                 if (settings.Language == normalized) return;
                 settings.Language = normalized; Text.SetLanguage(normalized);
-                foreach (string property in new[] { "Language", "IsChinese", "IsEnglish", "DisplaySummary", "Status", "ModeSummary", "VersionLabel", "Notice", "HotkeyNotice", "PageTitle", "SaveStatus" }) Notify(property);
+                foreach (string property in new[] { "Language", "IsChinese", "IsEnglish", "DisplaySummary", "Status", "ModeSummary", "VersionLabel", "Notice", "HotkeyNotice", "PageTitle", "SaveStatus", "EdgeSoftnessLabel" }) Notify(property);
+                foreach (ApplicationRuleItem item in ApplicationRules) item.RefreshLanguage();
                 if (NoticeChanged != null) NoticeChanged(this, EventArgs.Empty);
                 if (LanguageChanged != null) LanguageChanged(this, EventArgs.Empty);
                 changed();
@@ -70,7 +78,7 @@ namespace FocusVeil
             Notify("IsDarkAppearance"); Notify("StatusBrush");
             if (AppearanceChanged != null) AppearanceChanged(this, EventArgs.Empty);
         }
-        public string PageTitle { get { return Text[page == 1 ? "NavPreferences" : page == 2 ? "NavShortcuts" : "NavFocus"]; } }
+        public string PageTitle { get { return Text[page == 1 ? "NavPreferences" : page == 2 ? "NavShortcuts" : page == 3 ? "NavRules" : "NavFocus"]; } }
         internal void SetPage(int value) { page = value; Notify("PageTitle"); }
         public bool Enabled
         {
@@ -94,6 +102,47 @@ namespace FocusVeil
             }
         }
         public double PreviewOpacity { get { return Enabled ? DimPercent / 100.0 : 0; } }
+        public int EdgeSoftness
+        {
+            get { return settings.EdgeSoftness; }
+            set
+            {
+                int normalized = Math.Max(0, Math.Min(24, value));
+                if (settings.EdgeSoftness == normalized) return;
+                settings.EdgeSoftness = normalized; Notify("EdgeSoftness"); Notify("EdgeSoftnessLabel"); changed();
+            }
+        }
+        public string EdgeSoftnessLabel { get { return EdgeSoftness == 0 ? Text["Off"] : Text.Format("EdgeWidth", EdgeSoftness); } }
+        public bool RulesEmpty { get { return ApplicationRules.Count == 0; } }
+        public ApplicationChoice SelectedApplication
+        {
+            get { return selectedApplication; }
+            set { selectedApplication = value; Notify("SelectedApplication"); Notify("CanAddApplication"); }
+        }
+        public bool CanAddApplication
+        { get { return SelectedApplication != null && ApplicationRule.Find(settings.ApplicationRules, SelectedApplication.Identity) == null; } }
+        internal void SetAvailableApplications(IEnumerable<ApplicationChoice> choices)
+        {
+            AvailableApplications.Clear();
+            foreach (ApplicationChoice choice in choices) AvailableApplications.Add(choice);
+            SelectedApplication = AvailableApplications.Count == 0 ? null : AvailableApplications[0];
+        }
+        internal void AddSelectedApplication()
+        { if (CanAddApplication) AddApplicationRule(SelectedApplication.Identity); }
+        internal bool AddApplicationRule(ApplicationIdentity identity)
+        {
+            if (identity == null || (string.IsNullOrEmpty(identity.ExecutablePath) && string.IsNullOrEmpty(identity.AppUserModelId)) ||
+                ApplicationRule.Find(settings.ApplicationRules, identity) != null) return false;
+            ApplicationRule rule = new ApplicationRule { ExecutablePath = identity.ExecutablePath, AppUserModelId = identity.AppUserModelId };
+            settings.ApplicationRules.Add(rule);
+            ApplicationRules.Add(new ApplicationRuleItem(rule, Text, changed));
+            Notify("RulesEmpty"); Notify("CanAddApplication"); changed(); return true;
+        }
+        internal void RemoveApplicationRule(ApplicationRuleItem item)
+        {
+            if (item == null || !ApplicationRules.Remove(item)) return;
+            settings.ApplicationRules.Remove(item.Rule); Notify("RulesEmpty"); Notify("CanAddApplication"); changed();
+        }
         public bool HighlightAllAppWindows
         {
             get { return settings.HighlightAllAppWindows; }

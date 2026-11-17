@@ -10,6 +10,9 @@ namespace FocusVeil
     {
         private readonly Rectangle monitorBounds;
         private List<Rectangle> previousCutouts;
+        private List<Rectangle> previousFeather, previousHard;
+        private int previousRadius = -1;
+        private readonly FeatherLayer feather;
         private int currentAlpha;
         private int targetAlpha;
         private int startAlpha;
@@ -17,6 +20,8 @@ namespace FocusVeil
         private bool displayed;
         internal readonly string MonitorId;
         internal bool IsAnimating { get { return currentAlpha != targetAlpha; } }
+        internal IEnumerable<IntPtr> EdgeHandles { get { return feather.Handles; } }
+        internal int EdgeSurfaceBuildCount { get { return feather.SurfaceBuildCount; } }
 
         internal OverlayWindow(MonitorArea monitor)
         {
@@ -36,6 +41,7 @@ namespace FocusVeil
                     monitorBounds.X, monitorBounds.Y, monitorBounds.Width, monitorBounds.Height,
                     NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOOWNERZORDER));
                 Ensure(NativeMethods.SetLayeredWindowAttributes(Handle, 0, 0, 2));
+                feather = new FeatherLayer(monitorBounds);
             }
             catch { Dispose(); throw; }
         }
@@ -53,22 +59,37 @@ namespace FocusVeil
             }
         }
 
-        internal void Apply(MonitorPlan plan, int dimPercent, bool smooth, long now, bool raise = true)
+        internal void Apply(MonitorPlan plan, int dimPercent, bool smooth, long now, bool raise = true, int edgeSoftness = 0)
         {
-            if (plan.Visible && !SameCutouts(previousCutouts, plan.Cutouts))
+            // Physical pixels keep a spanning window's falloff continuous when
+            // adjacent monitors use different scaling factors.
+            int radius = Math.Max(0, Math.Min(24, edgeSoftness));
+            if (plan.Visible && (!SameCutouts(previousCutouts, plan.Cutouts) || !SameCutouts(previousFeather, plan.FeatherCutouts) ||
+                !SameCutouts(previousHard, plan.HardCutouts) || previousRadius != radius))
             {
                 Region newRegion = new Region(new Rectangle(Point.Empty, monitorBounds.Size));
-                if (plan.Cutouts.Count != 0)
-                    using (GraphicsPath holes = new GraphicsPath(FillMode.Winding))
-                    {
-                        // Union all outline bands in one native operation. Winding
-                        // fill preserves overlapping holes without cancelling them.
-                        holes.AddRectangles(plan.Cutouts.ToArray()); newRegion.Exclude(holes);
-                    }
-                Region previousRegion = Region;
-                Region = newRegion;
-                if (previousRegion != null) previousRegion.Dispose();
+                try
+                {
+                    IList<Rectangle> featherAreas = plan.FeatherCutouts.Count == 0 ? plan.Cutouts : plan.FeatherCutouts;
+                    IList<Rectangle> holesToUse = radius == 0 ? plan.Cutouts : featherAreas;
+                    if (holesToUse.Count != 0)
+                        using (GraphicsPath holes = new GraphicsPath(FillMode.Winding))
+                        {
+                            // Winding fill unions overlapping outline bands.
+                            foreach (Rectangle area in holesToUse) { Rectangle hole = area; hole.Inflate(radius, radius); holes.AddRectangle(hole); }
+                            newRegion.Exclude(holes);
+                        }
+                    foreach (Rectangle hard in plan.HardCutouts) newRegion.Exclude(hard);
+                    if (radius > 0) feather.SetGeometry(featherAreas, plan.HardCutouts, radius); else feather.HideEdge();
+                    Region previousRegion = Region;
+                    Region = newRegion; newRegion = null;
+                    if (previousRegion != null) previousRegion.Dispose();
+                }
+                finally { if (newRegion != null) newRegion.Dispose(); }
                 previousCutouts = new List<Rectangle>(plan.Cutouts);
+                previousFeather = new List<Rectangle>(plan.FeatherCutouts);
+                previousHard = new List<Rectangle>(plan.HardCutouts);
+                previousRadius = radius;
             }
             int nextAlpha = plan.Visible ? (int)Math.Round(dimPercent * 255.0 / 100) : 0;
             if (targetAlpha != nextAlpha)
@@ -87,6 +108,7 @@ namespace FocusVeil
                 Ensure(NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
                     NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOOWNERZORDER));
             Animate(smooth, now);
+            if (plan.Visible && radius > 0) feather.ShowEdge(raise || justShown);
         }
 
         internal void Animate(bool smooth, long now)
@@ -99,6 +121,7 @@ namespace FocusVeil
                 Ensure(NativeMethods.SetLayeredWindowAttributes(Handle, 0, (byte)alpha, 2));
                 currentAlpha = alpha;
             }
+            if (previousRadius > 0) feather.SetAlpha(currentAlpha);
             if (targetAlpha == 0 && currentAlpha == 0 && displayed) HideImmediately();
         }
 
@@ -108,6 +131,7 @@ namespace FocusVeil
             displayed = false;
             targetAlpha = currentAlpha = startAlpha = 0;
             NativeMethods.SetLayeredWindowAttributes(Handle, 0, 0, 2);
+            if (feather != null) feather.HideEdge();
         }
 
         private static bool SameCutouts(IList<Rectangle> left, IList<Rectangle> right)
@@ -120,6 +144,12 @@ namespace FocusVeil
         private static void Ensure(bool succeeded)
         {
             if (!succeeded) throw new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && feather != null) feather.Dispose();
+            base.Dispose(disposing);
         }
 
         protected override void WndProc(ref Message message)

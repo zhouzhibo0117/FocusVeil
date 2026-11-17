@@ -73,7 +73,7 @@ namespace FocusVeil.Tests
                 using (StreamReader reader = new StreamReader(stream))
                     foreach (Match match in Regex.Matches(reader.ReadToEnd(), @"DynamicResource (\w+)")) True(dark.ContainsKey(match.Groups[1].Value));
             });
-            Run("The shipped view has translations and all three page controls", CheckViewStructure);
+            Run("The shipped view has translations and all four page controls", CheckViewStructure);
         }
     }
 }

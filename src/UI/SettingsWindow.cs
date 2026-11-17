@@ -62,6 +62,14 @@ namespace FocusVeil
             ((RadioButton)view.FindName("FocusTab")).Checked += delegate { SelectPage(0); };
             ((RadioButton)view.FindName("SettingsTab")).Checked += delegate { SelectPage(1); };
             ((RadioButton)view.FindName("ShortcutsTab")).Checked += delegate { SelectPage(2); };
+            ((RadioButton)view.FindName("RulesTab")).Checked += delegate { SelectPage(3); RefreshApplications(); };
+            ((Button)view.FindName("RefreshAppsButton")).Click += delegate { RefreshApplications(); };
+            ((Button)view.FindName("AddAppRuleButton")).Click += delegate { model.AddSelectedApplication(); };
+            ((Button)view.FindName("BrowseAppButton")).Click += delegate
+            {
+                OpenFileDialog dialog = new OpenFileDialog { Filter = model.Text["ExeFilter"], CheckFileExists = true, Multiselect = false };
+                if (dialog.ShowDialog(this) == true) model.AddApplicationRule(new ApplicationIdentity { ExecutablePath = dialog.FileName });
+            };
             model.NoticeChanged += delegate { UpdateNotice(model.Notice); };
             model.LanguageChanged += delegate { Title = model.Text["AppTitle"]; WindowAppearance.ApplyTypography(view, model.Language); };
             UpdateNotice(model.Notice);
@@ -81,7 +89,10 @@ namespace FocusVeil
         private void OnHelpClick(object sender, RoutedEventArgs args)
         {
             Button button = args.Source as Button;
-            if (button == null || !Equals(button.Tag, "Help")) return;
+            if (button == null) return;
+            if (Equals(button.Tag, "RemoveAppRule"))
+            { model.RemoveApplicationRule(button.DataContext as ApplicationRuleItem); args.Handled = true; return; }
+            if (!Equals(button.Tag, "Help")) return;
             if (activeHelp != null) activeHelp.IsOpen = false;
             activeHelp = new ToolTip { Content = button.ToolTip, PlacementTarget = button, StaysOpen = false };
             activeHelp.Style = (Style)view.FindResource(typeof(ToolTip));
@@ -106,8 +117,12 @@ namespace FocusVeil
             ((StackPanel)view.FindName("FocusPage")).Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
             ((StackPanel)view.FindName("SettingsPage")).Visibility = page == 1 ? Visibility.Visible : Visibility.Collapsed;
             ((StackPanel)view.FindName("ShortcutsPage")).Visibility = page == 2 ? Visibility.Visible : Visibility.Collapsed;
+            ((StackPanel)view.FindName("RulesPage")).Visibility = page == 3 ? Visibility.Visible : Visibility.Collapsed;
             ((ScrollViewer)view.FindName("ContentScroll")).ScrollToTop();
         }
+
+        private void RefreshApplications()
+        { model.SetAvailableApplications(RunningApplications.Read()); }
 
         internal void Open()
         {

@@ -45,6 +45,34 @@ namespace FocusVeil.Tests
                 model.SetSaveState("SaveSaved"); Equal(model.SaveStatus, "Saved");
             });
             Run("Native overlay leaves the foreground hole clear, dims outside it, and updates the hole", CheckNativeOverlay);
+            Run("Native feather overlays are click-through and reuse cached surfaces while moving", CheckNativeFeather);
+            Run("Native feather components reuse separate surfaces when one of two windows moves", delegate
+            {
+                using (FeatherLayer layer = new FeatherLayer(new Rectangle(20, 20, 700, 300)))
+                {
+                    layer.SetGeometry(new[] { new Rectangle(50, 50, 180, 150), new Rectangle(420, 50, 180, 150) }, new Rectangle[0], 12);
+                    layer.SetAlpha(140); Equal(layer.SurfaceBuildCount, 2);
+                    layer.SetGeometry(new[] { new Rectangle(70, 70, 180, 150), new Rectangle(420, 50, 180, 150) }, new Rectangle[0], 12);
+                    layer.SetAlpha(140); Equal(layer.SurfaceBuildCount, 2);
+                    layer.SetGeometry(new Rectangle[0], new Rectangle[0], 12);
+                    foreach (IntPtr handle in layer.Handles) False(NativeMethods.IsWindowVisible(handle));
+                }
+            });
+            Run("App rule editing persists choices and translates without changing rule values", delegate
+            {
+                int changes = 0; AppSettings settings = new AppSettings();
+                SettingsViewModel model = new SettingsViewModel(settings, delegate { changes++; });
+                ApplicationIdentity editor = App(11, @"C:\Apps\Editor.exe");
+                model.SetAvailableApplications(new[] { new ApplicationChoice(editor) }); True(model.CanAddApplication);
+                model.AddSelectedApplication(); Equal(model.ApplicationRules.Count, 1); False(model.CanAddApplication); False(model.RulesEmpty);
+                False(model.AddApplicationRule(editor));
+                model.ApplicationRules[0].Mode = ApplicationRuleMode.Highlight; Equal(settings.ApplicationRules[0].Mode, ApplicationRuleMode.Highlight);
+                model.SetPage(3); model.IsEnglish = true; Equal(model.PageTitle, "App rules");
+                Equal(model.ApplicationRules[0].Mode, ApplicationRuleMode.Highlight); Equal(model.ApplicationRules[0].Options[3].Label, "Always clear");
+                model.EdgeSoftness = 0; Equal(model.EdgeSoftnessLabel, "Off");
+                model.RemoveApplicationRule(model.ApplicationRules[0]); True(model.RulesEmpty); True(model.CanAddApplication);
+                Equal(settings.ApplicationRules.Count, 0); True(changes >= 5);
+            });
             Run("View model keeps radio choices and preview synchronized", delegate
             {
                 int changes = 0;
@@ -98,10 +126,13 @@ namespace FocusVeil.Tests
                     True(view.FindName("FocusPage") is StackPanel);
                     True(view.FindName("SettingsPage") is StackPanel);
                     True(view.FindName("ShortcutsPage") is StackPanel);
+                    True(view.FindName("RulesPage") is StackPanel);
                     True(view.FindName("QuitButton") is Button);
                     True(view.FindName("ThemeButton") is Button);
                     view.DataContext = new SettingsViewModel(new AppSettings(), delegate { });
                     SettingsViewModel model = (SettingsViewModel)view.DataContext;
+                    model.AddApplicationRule(App(11, @"C:\Apps\Editor.exe"));
+                    model.ApplicationRules[0].Mode = ApplicationRuleMode.AllWindows;
                     foreach (bool english in new[] { false, true })
                     {
                         model.IsEnglish = english; if (!english) model.IsChinese = true;
@@ -110,16 +141,17 @@ namespace FocusVeil.Tests
                         foreach (bool dark in new[] { false, true })
                         foreach (int width in new[] { 780, 1120 })
                         foreach (int height in new[] { 560, 810 })
-                        foreach (string page in new[] { "FocusPage", "SettingsPage", "ShortcutsPage" })
+                        foreach (string page in new[] { "FocusPage", "SettingsPage", "ShortcutsPage", "RulesPage" })
                         {
                             foreach (var paint in ThemePalette.Colors(dark)) view.Resources[paint.Key] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(paint.Value));
-                            foreach (string name in new[] { "FocusPage", "SettingsPage", "ShortcutsPage" })
+                            foreach (string name in new[] { "FocusPage", "SettingsPage", "ShortcutsPage", "RulesPage" })
                                 ((StackPanel)view.FindName(name)).Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
                             view.Measure(new System.Windows.Size(width, height));
                             view.Arrange(new System.Windows.Rect(0, 0, width, height)); view.UpdateLayout();
                             Equal(((System.Windows.Media.SolidColorBrush)System.Windows.Documents.TextElement.GetForeground(view)).Color,
                                 ((System.Windows.Media.SolidColorBrush)view.Resources["PrimaryText"]).Color);
                         }
+                        Equal(model.ApplicationRules[0].Mode, ApplicationRuleMode.AllWindows);
                     }
                     True(((RadioButton)view.FindName("SingleWindowOption")).IsChecked == true);
                     ((RadioButton)view.FindName("WholeAppOption")).IsChecked = true;
@@ -176,6 +208,30 @@ namespace FocusVeil.Tests
                 }
             }
             finally { DeleteObject(region); }
+        }
+
+        private static void CheckNativeFeather()
+        {
+            Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            MonitorArea monitor = new MonitorArea("feather", new Rectangle(screen.Left + 20, screen.Top + 20, 300, 220));
+            Rectangle active = new Rectangle(monitor.Bounds.Left + 60, monitor.Bounds.Top + 40, 100, 100);
+            IntPtr foreground = NativeMethods.GetForegroundWindow();
+            using (OverlayWindow overlay = new OverlayWindow(monitor))
+            {
+                MonitorPlan plan = FocusRules.PlanWindows(new List<MonitorArea> { monitor }, active, null, new AppSettings(), true, new WindowOutline(8))[0];
+                overlay.Apply(plan, 55, false, 0, true, 12);
+                IntPtr edge = IntPtr.Zero; foreach (IntPtr handle in overlay.EdgeHandles) edge = handle;
+                Equal(overlay.EdgeSurfaceBuildCount, 1); True(NativeMethods.IsWindowVisible(edge));
+                long style = NativeMethods.ExtendedStyle(edge);
+                True((style & NativeMethods.WS_EX_TRANSPARENT) != 0 && (style & NativeMethods.WS_EX_NOACTIVATE) != 0);
+                active.Offset(20, 10);
+                plan = FocusRules.PlanWindows(new List<MonitorArea> { monitor }, active, null, new AppSettings(), true, new WindowOutline(8))[0];
+                overlay.Apply(plan, 55, false, 100, false, 12);
+                Equal(overlay.EdgeSurfaceBuildCount, 1); Equal(NativeMethods.GetForegroundWindow(), foreground);
+                overlay.Apply(plan, 60, true, 200, false, 12); overlay.Animate(true, 400);
+                overlay.Apply(plan, 55, false, 500, false, 0); False(NativeMethods.IsWindowVisible(edge));
+                overlay.HideImmediately(); False(NativeMethods.IsWindowVisible(overlay.Handle));
+            }
         }
         private static void CheckNativeOutline()
         {

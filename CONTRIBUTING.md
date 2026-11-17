@@ -43,7 +43,7 @@ If the app is running from `dist/`, use `-Destination build/release` to build in
 Verify the resulting archive before distribution:
 
 ```bash
-python3 scripts/verify-package.py dist/FocusVeil-1.3.0-portable.zip
+python3 scripts/verify-package.py dist/FocusVeil-1.4.0-portable.zip
 ```
 
 CI also verifies the Windows-generated package on Linux to catch path and archive portability issues.

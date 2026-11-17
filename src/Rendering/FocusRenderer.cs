@@ -61,10 +61,13 @@ namespace FocusVeil
         private readonly HashSet<IntPtr> movedWindows = new HashSet<IntPtr>();
         private readonly HashSet<IntPtr> taskbars = new HashSet<IntPtr>();
         private readonly HashSet<IntPtr> flyouts = new HashSet<IntPtr>();
+        private readonly List<Rectangle> hardCutouts = new List<Rectangle>();
         private List<HighlightWindow> scene = new List<HighlightWindow>();
         private readonly NativeMethods.WinEventDelegate callback;
         private readonly List<IntPtr> hooks = new List<IntPtr>();
         private IntPtr foreground, movingWindow;
+        private ApplicationIdentity foregroundApplication;
+        private bool applicationPaused;
         private WindowFrame foregroundFrame;
         private WindowOutline foregroundOutline;
         private Rectangle outer, active;
@@ -171,7 +174,8 @@ namespace FocusVeil
         {
             AppSettings next = Interlocked.Exchange(ref pendingSettings, null);
             if (next == null) return;
-            bool changedScene = next.HighlightAllAppWindows != settings.HighlightAllAppWindows || next.KeepTaskbarClear != settings.KeepTaskbarClear;
+            bool changedScene = next.HighlightAllAppWindows != settings.HighlightAllAppWindows || next.KeepTaskbarClear != settings.KeepTaskbarClear ||
+                !ApplicationRule.SameRules(next.ApplicationRules, settings.ApplicationRules);
             settings = next;
             if (changedScene) { ClearScene(); QueueScene(); }
         }
@@ -297,7 +301,7 @@ namespace FocusVeil
             QueueUpdate();
         }
         private void ClearScene()
-        { scene.Clear(); tracked.Clear(); taskbars.Clear(); movedWindows.Clear(); sceneDirty = true; sceneReady = false; }
+        { scene.Clear(); tracked.Clear(); taskbars.Clear(); hardCutouts.Clear(); movedWindows.Clear(); sceneDirty = true; sceneReady = false; }
         private void RebuildDisplays()
         {
             foreach (OverlayWindow overlay in overlays) overlay.Dispose();
@@ -345,11 +349,14 @@ namespace FocusVeil
                 recalibrateUntil = clock.ElapsedMilliseconds + 600;
                 if (moving && movingWindow != current) { moving = false; movingWindow = IntPtr.Zero; maintenance.Interval = 100; }
                 foregroundShell = current == IntPtr.Zero || overlayHandles.Contains(current) || IsShell(current);
+                foregroundApplication = foregroundShell ? null : applications.ForWindow(current);
                 ClearScene();
             }
             active = Rectangle.Empty;
+            ApplicationRule activeRule = ApplicationRule.Find(settings.ApplicationRules, foregroundApplication);
+            applicationPaused = activeRule != null && activeRule.Mode == ApplicationRuleMode.Pause;
             eligible = settings.Enabled && Interlocked.CompareExchange(ref sessionUnavailable, 0, 0) == 0 &&
-                Interlocked.CompareExchange(ref suspended, 0, 0) == 0 && !foregroundShell;
+                Interlocked.CompareExchange(ref suspended, 0, 0) == 0 && !foregroundShell && !applicationPaused;
             NativeMethods.RECT nativeOuter;
             if (eligible && NativeMethods.IsWindowVisible(foreground) && !NativeMethods.IsIconic(foreground) && NativeMethods.GetWindowRect(foreground, out nativeOuter))
             {
@@ -412,7 +419,12 @@ namespace FocusVeil
             ClearScene();
             flyouts.Clear();
             uint foregroundProcess; NativeMethods.GetWindowThreadProcessId(foreground, out foregroundProcess);
-            ApplicationIdentity foregroundApp = settings.HighlightAllAppWindows ? applications.ForWindow(foreground) : null;
+            ApplicationIdentity foregroundApp = foregroundApplication;
+            bool allAppWindows = WindowHighlighting.UseAllAppWindows(settings.HighlightAllAppWindows,
+                ApplicationRule.Find(settings.ApplicationRules, foregroundApp));
+            bool hasAlwaysClearRules = false;
+            foreach (ApplicationRule rule in settings.ApplicationRules)
+                if (rule.Mode == ApplicationRuleMode.Highlight) { hasAlwaysClearRules = true; break; }
             NativeMethods.EnumWindows(delegate(IntPtr window, IntPtr parameter)
             {
                 if (overlayHandles.Contains(window) || window == dispatcher.Handle) return true;
@@ -432,21 +444,33 @@ namespace FocusVeil
                         foreach (MonitorArea monitor in monitors)
                         {
                             Rectangle area = WindowHighlighting.TaskbarArea(bounds.ToRectangle(), monitor.Bounds);
-                            if (!area.IsEmpty) scene.Add(new HighlightWindow(area, true));
+                            if (!area.IsEmpty) hardCutouts.Add(area);
                         }
                     return true;
                 }
                 if (WindowHighlighting.IsShellSurface(name)) return true;
                 if (!NativeMethods.IsWindowVisible(window) || NativeMethods.IsIconic(window)) return true;
                 uint process; NativeMethods.GetWindowThreadProcessId(window, out process);
+                long style = NativeMethods.ExtendedStyle(window);
                 bool popup = name == "#32768" || name == "ComboLBox" || name == "tooltips_class32";
-                bool highlight = window == foreground || (popup && process == foregroundProcess);
-                if (!highlight && !settings.HighlightAllAppWindows) return true;
+                bool transient = popup && process == foregroundProcess;
+                if (!transient && process == foregroundProcess && (style & (NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE)) != 0)
+                {
+                    // WPF and custom app popups do not use the native menu
+                    // class. Accept owned popups without including unrelated
+                    // non-activating windows from the same process.
+                    IntPtr owner = NativeMethods.GetWindow(window, 4); // GW_OWNER
+                    transient = owner != IntPtr.Zero && (owner == foreground ||
+                        NativeMethods.GetAncestor(window, 3) == NativeMethods.GetAncestor(foreground, 3));
+                }
+                bool highlight = window == foreground || transient;
+                if (!highlight && !allAppWindows && !hasAlwaysClearRules) return true;
                 if (!highlight)
                 {
-                    long style = NativeMethods.ExtendedStyle(window);
                     if (!WindowHighlighting.IsApplicationWindow(name, (style & NativeMethods.WS_EX_TRANSPARENT) != 0, (style & NativeMethods.WS_EX_NOACTIVATE) != 0)) return true;
-                    highlight = foregroundApp.Matches(applications.ForWindow(window));
+                    ApplicationIdentity candidate = applications.ForWindow(window);
+                    highlight = WindowHighlighting.ShouldHighlight(allAppWindows, false, false, foregroundApp, candidate,
+                        ApplicationRule.Find(settings.ApplicationRules, candidate));
                 }
                 Rectangle windowOuter; WindowFrame measured;
                 if (!NativeMethods.TryReadFrame(window, out measured, out windowOuter)) return true;
@@ -464,17 +488,25 @@ namespace FocusVeil
             if (stopping) { foreach (OverlayWindow overlay in overlays) overlay.HideImmediately(); return; }
             long now = clock.ElapsedMilliseconds;
             bool shellUi = flyouts.Count != 0 || Interlocked.CompareExchange(ref transientUi, 0, 0) != 0;
-            List<MonitorPlan> plans = FocusRules.PlanWindows(monitors, active, scene, settings, eligible && !shellUi, foregroundOutline);
+            List<MonitorPlan> plans = FocusRules.PlanWindows(monitors, active, scene, settings, eligible && !shellUi, foregroundOutline, hardCutouts);
             bool visible = false, animating = false;
             for (int index = 0; index < plans.Count; index++)
             {
                 if (stopping) { foreach (OverlayWindow overlay in overlays) overlay.HideImmediately(); return; }
                 bool smooth = settings.SmoothTransitions && (plans[index].Visible || !settings.Enabled);
-                overlays[index].Apply(plans[index], settings.DimPercent, smooth, now, raise);
+                overlays[index].Apply(plans[index], settings.DimPercent, smooth, now, raise, settings.EdgeSoftness);
+                bool addedHandles = false;
+                foreach (IntPtr handle in overlays[index].EdgeHandles) addedHandles |= overlayHandles.Add(handle);
+                if (addedHandles)
+                {
+                    IntPtr[] handles = new IntPtr[overlayHandles.Count]; overlayHandles.CopyTo(handles);
+                    Interlocked.Exchange(ref nativeOverlays, handles);
+                }
+                if (stopping) { foreach (OverlayWindow overlay in overlays) overlay.HideImmediately(); return; }
                 visible |= plans[index].Visible; animating |= overlays[index].IsAnimating;
             }
             if (animating) animation.Start(); else animation.Stop();
-            string next = !settings.Enabled ? "StatusPaused" : shellUi || foregroundShell ? "StatusSystem" : visible ? "StatusActive" : eligible ? "StatusFullscreen" : "StatusWaiting";
+            string next = !settings.Enabled ? "StatusPaused" : shellUi || foregroundShell ? "StatusSystem" : applicationPaused ? "StatusApplication" : visible ? "StatusActive" : eligible ? "StatusFullscreen" : "StatusWaiting";
             if (statusKey != next) { statusKey = next; publishStatus(next); }
         }
         private void Animate()

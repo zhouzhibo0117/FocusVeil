@@ -72,10 +72,24 @@ namespace FocusVeil
 
         public static bool ShouldHighlight(bool allAppWindows, bool isForeground, bool isTransient,
             ApplicationIdentity foregroundApp, ApplicationIdentity candidateApp)
+        { return ShouldHighlight(allAppWindows, isForeground, isTransient, foregroundApp, candidateApp, null); }
+
+        public static bool ShouldHighlight(bool allAppWindows, bool isForeground, bool isTransient,
+            ApplicationIdentity foregroundApp, ApplicationIdentity candidateApp, ApplicationRule rule)
         {
             if (isForeground) return true;
             bool sameApp = foregroundApp != null && foregroundApp.Matches(candidateApp);
-            return sameApp && (allAppWindows || isTransient);
+            if (isTransient && sameApp) return true;
+            if (rule != null && rule.Mode == ApplicationRuleMode.Highlight) return true;
+            if (rule != null && rule.Mode == ApplicationRuleMode.ActiveWindow) return false;
+            return sameApp && allAppWindows;
+        }
+
+        public static bool UseAllAppWindows(bool global, ApplicationRule activeRule)
+        {
+            if (activeRule != null && activeRule.Mode == ApplicationRuleMode.ActiveWindow) return false;
+            if (activeRule != null && activeRule.Mode == ApplicationRuleMode.AllWindows) return true;
+            return global;
         }
 
         // EnumWindows supplies windows from front to back. Protect only visible parts of each

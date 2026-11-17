@@ -39,6 +39,61 @@
       <Setter Property="CornerRadius" Value="11"/>
       <Setter Property="Padding" Value="22"/>
     </Style>
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoft}"/><Setter Property="Foreground" Value="{DynamicResource AccentText}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="MinHeight" Value="38"/>
+      <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ClickMode="Press">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="SelectBorder" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderThickness="1" CornerRadius="7">
+                      <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource SecondaryText}" StrokeThickness="1.5" Width="8" Height="4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter Margin="12,7,32,7" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+              <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="7" Padding="4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300">
+                  <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="FontSize" Value="15"/>
@@ -397,6 +452,9 @@
         <RadioButton x:Name="SettingsTab" Style="{StaticResource Navigation}" GroupName="Navigation" AutomationProperties.Name="{Binding Text[NavPreferences]}">
           <TextBlock Text="{Binding Text[NavPreferences]}"/>
         </RadioButton>
+        <RadioButton x:Name="RulesTab" Style="{StaticResource Navigation}" GroupName="Navigation" AutomationProperties.Name="{Binding Text[NavRules]}">
+          <TextBlock Text="{Binding Text[NavRules]}"/>
+        </RadioButton>
         <RadioButton x:Name="ShortcutsTab" Style="{StaticResource Navigation}" GroupName="Navigation" AutomationProperties.Name="{Binding Text[NavShortcuts]}">
           <TextBlock Text="{Binding Text[NavShortcuts]}"/>
         </RadioButton>
@@ -467,6 +525,16 @@
               <TextBlock Text="10%" Foreground="{DynamicResource Muted}" FontSize="12"/>
               <TextBlock Text="90%" HorizontalAlignment="Right" Foreground="{DynamicResource Muted}" FontSize="12"/>
             </Grid>
+            <Border Height="1" Background="{DynamicResource Separator}" Margin="0,18"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Text[EdgeSoftness]}" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource Help}" ToolTip="{Binding Text[EdgeSoftnessHelp]}" AutomationProperties.Name="{Binding Text[EdgeSoftnessHelp]}"/>
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding EdgeSoftnessLabel}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+            </Grid>
+            <Slider x:Name="EdgeSoftnessSlider" Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding EdgeSoftness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0" AutomationProperties.Name="{Binding Text[EdgeSoftness]}"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,0,0,18">
@@ -498,6 +566,47 @@
             <TextBlock Text="{Binding DisplaySummary}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,14,0,0"/>
           </StackPanel>
         </Border>
+      </StackPanel>
+      <StackPanel x:Name="RulesPage" Visibility="Collapsed">
+        <Border Style="{StaticResource Card}" Margin="0,0,0,18">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+              <TextBlock Text="{Binding Text[NavRules]}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+              <Button Style="{StaticResource Help}" ToolTip="{Binding Text[RulesHelp]}" AutomationProperties.Name="{Binding Text[RulesHelp]}"/>
+            </StackPanel>
+            <ComboBox x:Name="RunningAppsChoice" ItemsSource="{Binding AvailableApplications}" SelectedItem="{Binding SelectedApplication, Mode=TwoWay}" DisplayMemberPath="Name" AutomationProperties.Name="{Binding Text[RunningApps]}"/>
+            <WrapPanel Margin="0,12,0,0">
+              <Button x:Name="AddAppRuleButton" Content="{Binding Text[AddRule]}" IsEnabled="{Binding CanAddApplication}" Margin="0,0,8,0"/>
+              <Button x:Name="BrowseAppButton" Content="{Binding Text[BrowseApp]}" Margin="0,0,8,0"/>
+              <Button x:Name="RefreshAppsButton" Content="{Binding Text[RefreshApps]}"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock Text="{Binding Text[RulesEmpty]}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,18">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RulesEmpty}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <ItemsControl x:Name="AppRulesList" ItemsSource="{Binding ApplicationRules}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,12,14">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Target}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}" Margin="0,6,0,0"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Tag="RemoveAppRule" Padding="9,5" VerticalAlignment="Top" ToolTip="{Binding Text[RemoveRule]}" AutomationProperties.Name="{Binding Text[RemoveRule]}">
+                    <Path Data="M 0,0 L 8,8 M 0,8 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="8" Height="8"/>
+                  </Button>
+                  <ComboBox Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Options}" SelectedValue="{Binding Mode, Mode=TwoWay}" SelectedValuePath="Value" DisplayMemberPath="Label" AutomationProperties.Name="{Binding Name}"/>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
       <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
         <Border Style="{StaticResource Card}" Margin="0,0,0,18">
